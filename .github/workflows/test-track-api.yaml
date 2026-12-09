@@ -13,7 +13,8 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v2
         with:
-          python-version: "3.10"
+          # The development dependency ensembl-metadata-api requires Python 3.12+.
+          python-version: "3.12"
 
       - name: Install dependencies
         run: |
