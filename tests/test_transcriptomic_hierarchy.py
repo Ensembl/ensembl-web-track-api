@@ -1,4 +1,4 @@
-"""V3 handover preparation, recursive grouping and repeatable seeding."""
+"""Handover preparation, recursive grouping and repeatable seeding."""
 
 import io
 import json
@@ -9,10 +9,10 @@ import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
-from tracks.models import Source, Track, TranscriptomicConfiguration
 from tracks.management.commands.seed_transcriptomic_configuration import (
     assembly_datafiles,
 )
+from tracks.models import Source, Track, TranscriptomicConfiguration
 from tracks.transcriptomic import build_selection_hierarchy, prepare_configuration
 
 
@@ -101,14 +101,14 @@ def records():
                 "dataset_source": {"name": path, "type": file_format},
                 "track_files": {role: path},
                 "track_metadata_payload": {
-                    **selection(
-                        name,
-                        ["tissue", "biosample", "run"],
-                        {"tissue": "Liver"},
-                        biosample_accession="SAMPLE1",
-                        run_accessions=["RUN1"],
-                    ),
-                    "schema_version": "transcriptomic-selection-0.3.1",
+                    "selection_id": name,
+                    "selection_hierarchy": ["Tissue", "Biosample", "Run"],
+                    "metadata": {
+                        "Tissue": {"value": "Liver", "filter_type": "core"},
+                        "Biosample": {"value": "SAMPLE1", "filter_type": "extra"},
+                        "Run": {"value": "RUN1", "filter_type": "extra"},
+                    },
+                    "provenance": {"run_accessions": ["RUN1"]},
                     "display_label": "RUN1",
                     "selection_level": "run",
                     "data_type": "rnaseq",
@@ -164,12 +164,19 @@ def test_datafiles_require_a_product_directory_and_filename(records, suffix):
         assembly_datafiles(record)
 
 
-def test_preparation_flattens_metadata_and_counts_physical_tracks(records):
+def test_preparation_groups_filter_counts_and_flattens_metadata(records):
     original = deepcopy(records)
     prepared = prepare_configuration(records)
     assert prepared["track_count"] == 4
-    assert prepared["filters"] == {"tissue": [{"value": "Liver", "count": 4}]}
-    assert all(s["metadata"] == {"tissue": "Liver"} for s in prepared["selections"])
+    assert prepared["filters"] == {
+        "core": {"Tissue": [{"value": "Liver", "count": 4}]},
+        "extra": {
+            "Biosample": [{"value": "SAMPLE1", "count": 4}],
+            "Run": [{"value": "RUN1", "count": 4}],
+        },
+    }
+    expected_metadata = {"Tissue": "Liver", "Biosample": "SAMPLE1", "Run": "RUN1"}
+    assert all(s["metadata"] == expected_metadata for s in prepared["selections"])
     assert {s["track_products"][0]["track_type"] for s in prepared["selections"]} == {
         "bigwig",
         "bigbed",
@@ -181,6 +188,12 @@ def test_preparation_flattens_metadata_and_counts_physical_tracks(records):
         [r["track_metadata_payload"] for r in records]
     )
     assert records == original
+
+
+def test_missing_filter_type_is_rejected(records):
+    del records[0]["track_metadata_payload"]["metadata"]["Tissue"]["filter_type"]
+    with pytest.raises(ValueError, match="metadata field 'Tissue'.*filter_type"):
+        prepare_configuration(records)
 
 
 def test_description_is_optional_but_must_be_text(records):

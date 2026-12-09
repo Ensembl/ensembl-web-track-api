@@ -54,8 +54,9 @@ def rendering_metadata(track, selection, specification, lane_order):
         "settings": deepcopy(specification.settings),
     }
 
-    if "tissue" in selection["metadata"]:
-        tissue = selection["metadata"]["tissue"]
+    selection_metadata = selection["metadata"]
+    tissue = selection_metadata.get("Tissue", selection_metadata.get("tissue"))
+    if tissue is not None:
         metadata["tissue"] = tissue
         metadata["additional_info"] = tissue
 

@@ -101,7 +101,7 @@ def catalogue(db):
                 "display_label": f"RUN{i}",
                 "selection_level": "run",
                 "data_type": "rnaseq",
-                "metadata": {"tissue": "Liver" if i % 2 else "Brain"},
+                "metadata": {"Tissue": "Liver"} if i % 2 else {"tissue": "Brain"},
                 "track_products": [
                     {
                         "track_type": file_format,
@@ -147,8 +147,13 @@ def test_bulk_matches_single_records_and_preserves_request_order(
         response = client.get("/track", {"track_ids": ",".join(ids)})
     assert response.status_code == 200
     assert [record["track_id"] for record in response.data["tracks"]] == ids
+    assert [record["additional_info"] for record in response.data["tracks"]] == [
+        "Liver",
+        "Brain",
+    ] * 4
     for record in response.data["tracks"]:
         assert record == client.get(f"/track/{record['track_id']}").data
+        assert record["tissue"] == record["additional_info"]
         assert (
             record["datafiles"]
             == Track.objects.get(track_id=record["track_id"]).datafiles

@@ -111,7 +111,7 @@ def prepare_configuration(records):
 
     identifiers = set()
     assemblies = set()
-    counts = defaultdict(Counter)
+    counts = defaultdict(lambda: defaultdict(Counter))
 
     for index, record in enumerate(selections):
         if not isinstance(record, dict):
@@ -125,9 +125,6 @@ def prepare_configuration(records):
             raise ValueError(f"Duplicate selection_id: {selection_id}")
         identifiers.add(selection_id)
 
-        # TO DO: The schema_version and data_type checks will need to be updated for future iterations of the JSON
-        if record.get("schema_version") != "transcriptomic-selection-0.3.1":
-            raise ValueError(f"{selection_id}: unsupported schema_version.")
         if record.get("data_type") != "rnaseq":
             raise ValueError(f"{selection_id}: expected an RNA-seq record.")
 
@@ -180,7 +177,13 @@ def prepare_configuration(records):
                     f"{selection_id}: metadata field {key!r} must contain a string value."
                 )
 
-            counts[key][entry["value"]] += 1
+            filter_type = entry.get("filter_type")
+            if not isinstance(filter_type, str) or not filter_type.strip():
+                raise ValueError(
+                    f"{selection_id}: metadata field {key!r} must contain a non-empty "
+                    "filter_type."
+                )
+            counts[filter_type][key][entry["value"]] += 1
 
     if len(assemblies) != 1:
         raise ValueError("One genome configuration must contain exactly one assembly.")
@@ -189,11 +192,14 @@ def prepare_configuration(records):
         "track_count": len(records),
         "selection_hierarchy": build_selection_hierarchy(selections),
         "filters": {
-            key: [
-                {"value": value, "count": count}
-                for value, count in sorted(values.items())
-            ]
-            for key, values in sorted(counts.items())
+            filter_type: {
+                key: [
+                    {"value": value, "count": count}
+                    for value, count in sorted(values.items())
+                ]
+                for key, values in sorted(fields.items())
+            }
+            for filter_type, fields in sorted(counts.items())
         },
         "selections": [
             {

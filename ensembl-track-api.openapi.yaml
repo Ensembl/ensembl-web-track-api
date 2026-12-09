@@ -56,15 +56,18 @@ paths:
                     type: integer
                   filters:
                     type: object
+                    description: Filters grouped by the metadata filter type, such as core and extra.
                     additionalProperties:
-                      type: array
-                      items:
-                        type: object
-                        properties:
-                          value:
-                            type: string
-                          count:
-                            type: integer
+                      type: object
+                      additionalProperties:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            value:
+                              type: string
+                            count:
+                              type: integer
                   selections:
                     type: array
                     items:
