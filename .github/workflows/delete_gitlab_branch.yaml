@@ -12,9 +12,9 @@ jobs:
       github.event.ref != 'main' &&
       github.event.ref != 'dev'
     runs-on: ubuntu-latest
-    
+
     env:
-      REPO: ensembl-web%2Fensembl-track-api
+      REPO: ensembl-web/ensembl-track-api
       TOKEN: ${{ secrets.GITLAB_TOKEN }}
       BRANCH: ${{ github.event.ref }}
       GIT_TERMINAL_PROMPT: "0"
