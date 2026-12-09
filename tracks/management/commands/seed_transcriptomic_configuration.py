@@ -17,8 +17,8 @@ from tracks.models import (
     Track,
     TranscriptomicConfiguration,
 )
-from tracks.transcriptomic import TRANSCRIPTOMIC_PROGRAMS, prepare_configuration
 from tracks.serializers import CreateSourceSerializer
+from tracks.transcriptomic import TRANSCRIPTOMIC_PROGRAMS, prepare_configuration
 
 
 def assembly_datafiles(record):
