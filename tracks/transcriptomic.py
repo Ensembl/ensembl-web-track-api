@@ -3,10 +3,10 @@
 from collections import Counter, defaultdict
 
 TRANSCRIPTOMIC_PROGRAMS = {
-    "coverage_forward": "rnaseq-coverage",
-    "coverage_reverse": "rnaseq-coverage",
-    "gene_model": "rnaseq-gene-model",
-    "splice_junction": "rnaseq-splice-junction",
+    "Coverage forward": "rnaseq-coverage",
+    "Coverage reverse": "rnaseq-coverage",
+    "Gene model": "rnaseq-gene-model",
+    "Splice junction": "rnaseq-splice-junction",
 }
 
 

@@ -16,7 +16,6 @@
 import logging
 from collections import defaultdict
 from copy import deepcopy
-from pathlib import PurePosixPath
 from typing import TypedDict
 from uuid import UUID
 
@@ -688,7 +687,7 @@ class TranscriptomicConfigurationView(APIView):
 
     http_method_names: list[str] = ["get"]  # noqa: RUF012
 
-    @redis_cache("transcriptomic_configuration_v3")
+    @redis_cache("transcriptomic_configuration_v4")
     def get(self, request, genome_id):
         configuration = TranscriptomicConfiguration.objects.filter(
             genome_id=genome_id,
@@ -712,16 +711,13 @@ class TranscriptomicConfigurationView(APIView):
             for track in Track.objects.filter(
                 genome_id=genome_id, track_id__in=track_ids
             )
-            .only("track_id", "datafiles")
+            .only("track_id")
             .prefetch_related("sources")
         }
         for selection in payload["selections"]:
             for product in selection["track_products"]:
                 track = tracks[product["track_id"]]
-                filepath = next(iter(track.datafiles.values()))
-                product["display_label"] = (
-                    PurePosixPath(filepath).parent.name.replace("_", " ").capitalize()
-                )
+                product["display_label"] = selection["display_label"]
                 product["sources"] = SourceSerializer(
                     track.sources.all(), many=True
                 ).data

@@ -44,31 +44,15 @@ def test_lane_order_follows_direct_selections_then_children():
 @pytest.fixture
 def catalogue(db):
     genome_id = uuid4()
-    category = Category.objects.create(
-        label="Transcriptomic data", track_category_id="transcriptomic"
-    )
-    specification = Specifications.objects.create(
-        name="rnaseq-coverage-genomebrowser",
-        label="RNA-seq coverage",
-        category=category,
-        browser="GenomeBrowser",
-        discovery_mode="configured",
-        files=["rnaseq-coverage"],
-        display_order=2000,
-        settings={"rnaseq-coverage": {"scales": [0, 100, 3], "switches": ["name"]}},
-    )
-    specifications = {"rnaseq-coverage": specification}
-    for program in ("rnaseq-gene-model", "rnaseq-splice-junction"):
-        specifications[program] = Specifications.objects.create(
-            name=f"{program}-genomebrowser",
-            label=program,
-            category=category,
-            browser="GenomeBrowser",
-            discovery_mode="configured",
-            files=[program],
-            display_order=2000,
-            settings={program: {"scales": [0, 100, 3]}},
+    specifications = {
+        program: Specifications.objects.get(name=f"{program}-genomebrowser")
+        for program in (
+            "rnaseq-coverage",
+            "rnaseq-gene-model",
+            "rnaseq-splice-junction",
         )
+    }
+    specification = specifications["rnaseq-coverage"]
     selections = []
     products = [
         ("bigwig", "coverage_forward", "rnaseq-coverage", "bw"),
@@ -197,14 +181,8 @@ def test_configuration_includes_product_details_in_three_queries_without_writing
         )
     assert response.status_code == 200
     expected = deepcopy(original)
-    labels = [
-        "Coverage forward",
-        "Coverage reverse",
-        "Splice junction",
-        "Gene model",
-    ] * 2
-    for i, (selection, label) in enumerate(zip(expected["selections"], labels)):
-        selection["track_products"][0]["display_label"] = label
+    for i, selection in enumerate(expected["selections"]):
+        selection["track_products"][0]["display_label"] = selection["display_label"]
         selection["track_products"][0]["sources"] = [
             {
                 "name": "Test archive",
@@ -355,7 +333,7 @@ def test_configuration_cache_includes_product_labels(
     assert cached.data == first.data
     assert (
         cached.data["selections"][0]["track_products"][0]["display_label"]
-        == "Coverage forward"
+        == catalogue.configuration["selections"][0]["display_label"]
     )
 
 

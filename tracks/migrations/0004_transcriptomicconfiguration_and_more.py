@@ -8,6 +8,40 @@ from django.db import migrations, models
 import tracks.fields
 
 
+def add_transcriptomic_specifications(apps, schema_editor):
+    category_model = apps.get_model("tracks", "Category")
+    specification_model = apps.get_model("tracks", "Specifications")
+    database = schema_editor.connection.alias
+
+    category, _ = category_model.objects.using(database).update_or_create(
+        track_category_id="transcriptomic",
+        defaults={"label": "Transcriptomic data", "type": "Genomic"},
+    )
+
+    labels = {
+        "rnaseq-coverage": "RNA-seq coverage",
+        "rnaseq-gene-model": "RNA-seq gene models",
+        "rnaseq-splice-junction": "RNA-seq splice junctions",
+    }
+    for program, label in labels.items():
+        specification_model.objects.using(database).update_or_create(
+            name=f"{program}-genomebrowser",
+            defaults={
+                "label": label,
+                "category": category,
+                "browser": "GenomeBrowser",
+                "type": "regular",
+                "discovery_mode": "configured",
+                "files": [program],
+                "trigger": [],
+                "settings": {program: {"scales": [0, 100, 3]}},
+                "display_order": 2000,
+                "on_by_default": False,
+                "description": f"{label} supplied by Genebuild.",
+            },
+        )
+
+
 class Migration(migrations.Migration):
 
     dependencies: ClassVar = [
@@ -95,5 +129,8 @@ class Migration(migrations.Migration):
             field=models.ForeignKey(
                 on_delete=django.db.models.deletion.PROTECT, to="tracks.specifications"
             ),
+        ),
+        migrations.RunPython(
+            add_transcriptomic_specifications, migrations.RunPython.noop
         ),
     ]

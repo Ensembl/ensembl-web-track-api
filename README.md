@@ -51,5 +51,7 @@ Run-level RNA-seq coverage selections are grouped by tissue and sample. The clie
 configuration contains selection/filter metadata and track UUIDs; Genome Browser
 loads datafiles and renderer settings through the single or bulk track endpoint.
 
-The `seed_transcriptomic_configuration` management command prepares the transcriptomic track catalogue from the Genebuild handover JSON. Run
-`python manage.py seed_transcriptomic_configuration --help` for options.
+The `track_load` pipeline in `ensembl-automation-pipelines` populates the
+transcriptomic track catalogue from the Genebuild handover. Apply the Track API
+migrations to the SQLite database before running TrackLoad, then set
+`DATABASE_PATH` to the completed database when starting the API.
