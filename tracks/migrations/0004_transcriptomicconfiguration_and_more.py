@@ -66,21 +66,6 @@ class Migration(migrations.Migration):
                 ("configuration", models.JSONField(default=dict)),
             ],
         ),
-        migrations.RenameIndex(
-            model_name="datasetrelease",
-            new_name="tracks_data_genome__34d615_idx",
-            old_name="tracks_release_genome_label_idx",
-        ),
-        migrations.RenameIndex(
-            model_name="track",
-            new_name="tracks_trac_dataset_95bf62_idx",
-            old_name="tracks_track_dataset_idx",
-        ),
-        migrations.RenameIndex(
-            model_name="track",
-            new_name="tracks_trac_genome__f2675d_idx",
-            old_name="tracks_track_genome_dataset_idx",
-        ),
         migrations.AddField(
             model_name="specifications",
             name="discovery_mode",
@@ -88,39 +73,6 @@ class Migration(migrations.Migration):
                 choices=[("inline", "Inline"), ("configured", "Configured")],
                 default="inline",
                 max_length=20,
-            ),
-        ),
-        migrations.AlterField(
-            model_name="specifications",
-            name="browser",
-            field=models.CharField(
-                choices=[
-                    ("GenomeBrowser", "GenomeBrowser"),
-                    ("StructuralVariant", "StructuralVariant"),
-                ],
-                max_length=20,
-            ),
-        ),
-        migrations.AlterField(
-            model_name="specifications",
-            name="strand",
-            field=models.CharField(
-                blank=True,
-                choices=[("forward", "forward"), ("reverse", "reverse")],
-                max_length=20,
-                null=True,
-            ),
-        ),
-        migrations.AlterField(
-            model_name="specifications",
-            name="type",
-            field=models.CharField(
-                choices=[
-                    ("gene", "gene"),
-                    ("variant", "variant"),
-                    ("regular", "regular"),
-                ],
-                max_length=8,
             ),
         ),
         migrations.AddField(
