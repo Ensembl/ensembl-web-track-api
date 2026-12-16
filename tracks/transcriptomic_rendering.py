@@ -4,7 +4,7 @@ from copy import deepcopy
 
 from tracks.models import TranscriptomicConfiguration
 from tracks.serializers import SourceSerializer
-from tracks.transcriptomic import TRANSCRIPTOMIC_PROGRAMS
+from tracks.transcriptomic import TRANSCRIPTOMIC_PROGRAMS, sort_tissue_groups
 
 
 def transcriptomic_track_entries(payload):
@@ -32,7 +32,7 @@ def lane_orders(payload):
 
             visit(node["children"])
 
-    visit(payload["selection_hierarchy"])
+    visit(sort_tissue_groups(payload["selection_hierarchy"]))
     return orders
 
 

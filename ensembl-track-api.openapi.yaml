@@ -385,6 +385,17 @@ components:
           type: string
         selection_level:
           type: string
+        run_count:
+          type: integer
+          minimum: 1
+          description: Number of distinct runs contributing to an aggregate track, when known.
+        run_accessions:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+          description: Run accessions contributing to an aggregate track, when known.
         data_type:
           type: string
           enum: [rnaseq]

@@ -159,6 +159,38 @@ def test_missing_filter_type_is_rejected(records):
         prepare_configuration(records)
 
 
+def test_preparation_keeps_distinct_run_accessions_for_aggregates(records):
+    run, aggregate, single_run, unknown_runs = [
+        record["track_metadata_payload"] for record in records
+    ]
+    run["metadata"]["Track level"] = {"value": "Run", "filter_type": "core"}
+    for selection in (aggregate, single_run, unknown_runs):
+        selection["selection_level"] = "tissue"
+        selection["selection_hierarchy"] = ["Tissue"]
+        selection["metadata"]["Track level"] = {
+            "value": "Aggregate",
+            "filter_type": "core",
+        }
+    aggregate["provenance"]["run_accessions"] = ["RUN2", "RUN1", " RUN2 "]
+    unknown_runs["provenance"] = {}
+
+    preparations = prepare_configuration(records)["selections"]
+
+    assert [selection.get("run_count") for selection in preparations] == [
+        None,
+        2,
+        1,
+        None,
+    ]
+    assert [selection.get("run_accessions") for selection in preparations] == [
+        None,
+        ["RUN2", "RUN1"],
+        ["RUN1"],
+        None,
+    ]
+    assert all("provenance" not in selection for selection in preparations)
+
+
 def test_description_is_optional_but_must_be_text(records):
     del records[0]["description"]
     assert (

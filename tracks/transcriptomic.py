@@ -91,6 +91,27 @@ def build_selection_hierarchy(selections):
     return hierarchy
 
 
+def sort_tissue_groups(hierarchy):
+    """Sort tissue siblings by label, keeping the positions of other groups."""
+    nodes = [
+        {**node, "children": sort_tissue_groups(node["children"])} for node in hierarchy
+    ]
+    positions = [
+        index
+        for index, node in enumerate(nodes)
+        if node["level"].casefold() == "tissue"
+    ]
+    tissues = sorted(
+        (nodes[index] for index in positions),
+        key=lambda node: (
+            node["display_label"] or node["value"] or "Unspecified tissue"
+        ).casefold(),
+    )
+    for index, tissue in zip(positions, tissues, strict=True):
+        nodes[index] = tissue
+    return nodes
+
+
 def prepare_configuration(records):
     """Validate the transcriptomic tracks handover JSON and count records."""
     if not isinstance(records, list) or not records:
@@ -112,6 +133,7 @@ def prepare_configuration(records):
     identifiers = set()
     assemblies = set()
     counts = defaultdict(lambda: defaultdict(Counter))
+    prepared_selections = []
 
     for index, record in enumerate(selections):
         if not isinstance(record, dict):
@@ -185,6 +207,32 @@ def prepare_configuration(records):
                 )
             counts[filter_type][key][entry["value"]] += 1
 
+        metadata_values = {key: entry["value"] for key, entry in metadata.items()}
+        selection = {
+            "selection_id": selection_id,
+            "display_label": record["display_label"],
+            "selection_level": record["selection_level"],
+            "data_type": record["data_type"],
+            "metadata": metadata_values,
+            "track_products": [
+                {
+                    "track_type": file_format,
+                    "description": source_record.get("description", ""),
+                }
+            ],
+        }
+        run_accessions = provenance.get("run_accessions")
+        if (
+            metadata_values.get("Track level") == "Aggregate"
+            and isinstance(run_accessions, list)
+            and run_accessions
+            and all(isinstance(run, str) and run.strip() for run in run_accessions)
+        ):
+            unique_runs = list(dict.fromkeys(run.strip() for run in run_accessions))
+            selection["run_accessions"] = unique_runs
+            selection["run_count"] = len(unique_runs)
+        prepared_selections.append(selection)
+
     if len(assemblies) != 1:
         raise ValueError("One genome configuration must contain exactly one assembly.")
 
@@ -201,22 +249,5 @@ def prepare_configuration(records):
             }
             for filter_type, fields in sorted(counts.items())
         },
-        "selections": [
-            {
-                "selection_id": selection["selection_id"],
-                "display_label": selection["display_label"],
-                "selection_level": selection["selection_level"],
-                "data_type": selection["data_type"],
-                "metadata": {
-                    key: entry["value"] for key, entry in selection["metadata"].items()
-                },
-                "track_products": [
-                    {
-                        "track_type": records[index]["dataset_source"]["type"],
-                        "description": records[index].get("description", ""),
-                    }
-                ],
-            }
-            for index, selection in enumerate(selections)
-        ],
+        "selections": prepared_selections,
     }

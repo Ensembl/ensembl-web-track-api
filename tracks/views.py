@@ -37,6 +37,7 @@ from tracks.serializers import (
     LinkTypeToTrackSerializer,
     SourceSerializer,
 )
+from tracks.transcriptomic import sort_tissue_groups
 from tracks.transcriptomic_rendering import rendering_metadata_for_tracks
 from utils.redis_cache import redis_cache
 
@@ -701,6 +702,14 @@ class TranscriptomicConfigurationView(APIView):
             )
 
         payload = deepcopy(configuration.configuration)
+        payload["selection_hierarchy"] = sort_tissue_groups(
+            payload["selection_hierarchy"]
+        )
+        for filters in payload["filters"].values():
+            for name, options in filters.items():
+                if name.casefold() == "tissue":
+                    options.sort(key=lambda option: option["value"].casefold())
+
         track_ids = [
             product["track_id"]
             for selection in payload["selections"]

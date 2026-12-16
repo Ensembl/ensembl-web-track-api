@@ -30,8 +30,11 @@ def test_lane_order_follows_direct_selections_then_children():
         "selections": selections,
         "selection_hierarchy": [
             {
+                "level": "study",
                 "selection_ids": ["b"],
-                "children": [{"selection_ids": ["c", "a"], "children": []}],
+                "children": [
+                    {"level": "run", "selection_ids": ["c", "a"], "children": []}
+                ],
             }
         ],
     }
@@ -101,6 +104,7 @@ def catalogue(db):
         track_count=len(selections),
         configuration={
             "track_count": len(selections),
+            "filters": {},
             "selections": selections,
             "selection_hierarchy": [
                 {
@@ -204,6 +208,58 @@ def test_configuration_includes_product_details_in_three_queries_without_writing
     assert catalogue.configuration == original
 
 
+def test_tissue_groups_and_lanes_share_alphabetical_order(catalogue):
+    def group(level, label, runs, children=()):
+        return {
+            "level": level,
+            "value": label,
+            "display_label": label,
+            "selection_ids": runs,
+            "children": list(children),
+        }
+
+    catalogue.configuration["selection_hierarchy"] = [
+        group(
+            "Tissue",
+            "Liver",
+            ["RUN1"],
+            [
+                group("Sample", "Sample B", ["RUN7"]),
+                group("Sample", "Sample A", ["RUN3", "RUN5"]),
+            ],
+        ),
+        group("Study", "Pilot", ["RUN0"]),
+        group("tissue", "brain", ["RUN6", "RUN4", "RUN2"]),
+    ]
+    catalogue.configuration["filters"] = {
+        "core": {"Tissue": [{"value": name, "count": 4} for name in ("Liver", "brain")]}
+    }
+    catalogue.save(update_fields=["configuration"])
+
+    client = APIClient()
+    response = client.get(f"/configuration/{catalogue.genome_id}/transcriptomic")
+    assert response.status_code == 200
+    hierarchy = response.data["selection_hierarchy"]
+    assert [node["display_label"] for node in hierarchy] == ["brain", "Pilot", "Liver"]
+    assert [node["display_label"] for node in hierarchy[2]["children"]] == [
+        "Sample B",
+        "Sample A",
+    ]
+    assert [
+        option["value"] for option in response.data["filters"]["core"]["Tissue"]
+    ] == [
+        "brain",
+        "Liver",
+    ]
+
+    response = client.get("/track", {"track_ids": ",".join(catalogue_ids(catalogue))})
+    assert response.status_code == 200
+    lanes = sorted(response.data["tracks"], key=lambda track: track["lane_order"])
+    assert [track["label"] for track in lanes] == [
+        f"RUN{i}" for i in (6, 4, 2, 0, 1, 7, 3, 5)
+    ]
+
+
 def test_bulk_deduplicates_and_rejects_partial_results(catalogue):
     client = APIClient()
     track_id = catalogue_ids(catalogue)[0]
@@ -240,7 +296,9 @@ def test_bulk_accepts_ordinary_tracks_and_multiple_catalogue_scopes(catalogue):
         specification=catalogue.specification,
         track_count=1,
         configuration={
-            "selection_hierarchy": [{"selection_ids": ["OTHER_RUN"], "children": []}],
+            "selection_hierarchy": [
+                {"level": "run", "selection_ids": ["OTHER_RUN"], "children": []}
+            ],
             "selections": [
                 {
                     "selection_id": "OTHER_RUN",
